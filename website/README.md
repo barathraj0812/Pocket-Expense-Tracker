@@ -4,7 +4,7 @@ This is a dependency-free static landing page for Pocket Expense Tracker v2.0.0.
 
 ## Deploy
 
-Publish the contents of this directory as the web root. The `download/` folder contains the release APK used by the Download APK button. If a CDN or host has a file-size limit, replace that local file with the same release asset at the same relative path or change the link in `index.html`.
+Publish the contents of this directory as the web root. The Download APK button points to the v2.0.0 asset on GitHub Releases, keeping the site bundle below Cloudflare Pages' per-file asset limit.
 
 The site does not require a build step. For local preview:
 
