@@ -1,3 +1,84 @@
-<html>
-  <h1>Under development</h1>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f8f6">
+  <meta name="description" content="Pocket Expense Tracker is an offline-first Android app for recording, understanding, and protecting your everyday finances.">
+  <meta property="og:title" content="Pocket Expense Tracker — take control of your money">
+  <meta property="og:description" content="A capable, privacy-conscious Android expense tracker that works offline. Download the latest APK.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="assets/screenshot-home.jpg">
+  <title>Pocket Expense Tracker — your money, your way</title>
+  <link rel="icon" type="image/png" href="assets/pocket-wallet.png">
+  <link rel="manifest" href="site.webmanifest">
+  <link rel="stylesheet" href="styles.css">
+  <script>document.documentElement.classList.add('js');</script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="shell nav-wrap">
+      <a class="brand" href="#top" aria-label="Pocket Expense Tracker home">
+        <span class="brand-mark"><img src="assets/pocket-wallet.png" alt=""></span>
+        <span>Pocket <strong>Expense</strong></span>
+      </a>
+      <button class="nav-toggle" aria-expanded="false" aria-controls="site-nav" aria-label="Open menu"><span></span><span></span></button>
+      <nav id="site-nav" class="site-nav" aria-label="Primary navigation">
+        <a href="#features">Features</a><a href="#screenshots">Screenshots</a><a href="#privacy">Privacy</a><a href="#download">Download</a>
+        <button class="theme-toggle" type="button" aria-label="Toggle colour theme" title="Toggle colour theme"><span class="sun">☼</span><span class="moon">☾</span></button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero section-pad">
+      <div class="shell hero-grid">
+        <div class="hero-copy reveal">
+          <p class="eyebrow"><span class="pulse-dot"></span> Offline-first personal finance</p>
+          <h1>Take control of your money.<br><em>Your way.</em></h1>
+          <p class="lede">Pocket Expense Tracker keeps everyday spending simple, searchable, and close at hand — even when you’re offline.</p>
+          <div class="hero-actions"><a class="button button-primary" href="#download">Download APK <span>↗</span></a><a class="button button-quiet" href="#features">Explore features <span>↓</span></a></div>
+          <div class="trust-line"><span class="check">✓</span> v2.0.0 · Android · 55.2 MB <span class="divider"></span> <span class="lock">⌾</span> Your data, your choices</div>
+        </div>
+        <div class="hero-art reveal delay-1" aria-label="Pocket Expense Tracker app preview">
+          <div class="art-glow"></div><div class="spark spark-one"></div><div class="spark spark-two"></div>
+          <div class="phone phone-back"><div class="phone-screen"><img src="assets/screenshot-tools.jpg" alt="Pocket Expense Tracker tools and settings screen"></div></div>
+          <div class="phone phone-front"><div class="phone-speaker"></div><div class="phone-screen"><img src="assets/screenshot-home.jpg" alt="Pocket Expense Tracker expense overview screen"></div></div>
+          <div class="floating-note note-sync"><span class="note-icon">↗</span><div><b>Sync when you choose</b><small>Local first, always</small></div></div>
+          <div class="floating-note note-total"><small>Today’s spending</small><b>₹522.00</b><span>2 expenses</span></div>
+        </div>
+      </div>
+      <div class="shell scroll-cue"><span></span> Scroll to explore</div>
+    </section>
+
+    <section class="proof-strip"><div class="shell proof-grid"><div><strong>Built for real life</strong><span>Quick entries, useful context, no busywork.</span></div><div><strong>Works offline</strong><span>SQLite is the primary source of truth.</span></div><div><strong>Optional cloud tools</strong><span>Sheets sync and Drive backup stay user-initiated.</span></div></div></section>
+
+    <section id="features" class="section-pad section-soft">
+      <div class="shell"><div class="section-intro reveal"><p class="eyebrow">Everything in one pocket</p><h2>Clarity for the <em>everyday</em> spend.</h2><p>Capture transactions quickly, find patterns over time, and keep your records portable when you need them.</p></div>
+        <div class="feature-grid">
+          <article class="feature-card feature-large reveal"><span class="feature-icon icon-green">↗</span><p class="card-kicker">01 / Track</p><h3>Expenses & income,<br>without the friction.</h3><p>Add expenses or income with a subject, amount, date, category, description, and payment method. Reusable subjects make the next entry faster.</p><div class="mini-ledger"><span>Petrol</span><b>− ₹500.00</b><span>Salary</span><b class="positive">+ ₹42,000</b></div></article>
+          <article class="feature-card reveal delay-1"><span class="feature-icon icon-blue">⌕</span><p class="card-kicker">02 / Find</p><h3>Search what matters.</h3><p>Find records by text instead of scrolling through a long history.</p><div class="card-line"></div><div class="card-line short"></div></article>
+          <article class="feature-card reveal delay-2"><span class="feature-icon icon-orange">▥</span><p class="card-kicker">03 / Understand</p><h3>See the bigger picture.</h3><p>Review calendar totals, monthly breakdowns, trends, and analytics across custom date ranges.</p><div class="chart-bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></article>
+          <article class="feature-card reveal"><span class="feature-icon icon-violet">☁</span><p class="card-kicker">04 / Extend</p><h3>Export or back up.</h3><p>Create Excel workbooks locally, save SQLite backups, or use optional Google Drive backups you start yourself.</p><div class="file-chip">.xlsx <span>↗</span></div></article>
+          <article class="feature-card reveal delay-1"><span class="feature-icon icon-teal">◌</span><p class="card-kicker">05 / Connect</p><h3>Google Sheets, optional.</h3><p>Connect a Google account when you want a spreadsheet view. Sync runs in the foreground, not as a hidden background service.</p><div class="sync-chip"><span>●</span> Ready to sync</div></article>
+          <article class="feature-card feature-dark reveal delay-2"><span class="feature-icon icon-white">☾</span><p class="card-kicker">06 / Make it yours</p><h3>Light or dark.<br>Same calm workflow.</h3><p>Choose the appearance that feels right for your day — the preference stays with the app.</p><div class="theme-pills"><span></span><span></span></div></article>
+        </div>
+      </div>
+    </section>
+
+    <section id="screenshots" class="section-pad screenshot-section"><div class="shell"><div class="section-intro split-intro reveal"><div><p class="eyebrow">A look inside</p><h2>Designed to stay<br><em>out of the way.</em></h2></div><p>Clean screens, useful information, and a workflow that feels familiar from the first entry.</p></div>
+      <div class="gallery reveal"><button class="gallery-card gallery-main" data-image="assets/screenshot-home.jpg" data-title="Your daily view"><div class="gallery-label"><span>01</span><strong>Your daily view</strong><small>See what you spent at a glance.</small></div><img src="assets/screenshot-home.jpg" alt="Pocket Expense Tracker home screen with daily expenses"></button><button class="gallery-card gallery-side" data-image="assets/screenshot-tools.jpg" data-title="Tools & settings"><div class="gallery-label"><span>02</span><strong>Tools & settings</strong><small>Backups, Sheets, and appearance in one place.</small></div><img src="assets/screenshot-tools.jpg" alt="Pocket Expense Tracker tools and settings screen"></button></div>
+      <p class="gallery-caption">Tap a screen to view it larger</p>
+    </div></section>
+
+    <section id="privacy" class="privacy-band section-pad"><div class="shell privacy-grid"><div class="reveal"><p class="eyebrow eyebrow-light">Privacy, clearly stated</p><h2>Your records start<br><em>on your device.</em></h2><p class="light-copy">SQLite is the app’s primary data store. Pocket Expense Tracker has no app-operated backend, advertising, or analytics collection in its current implementation.</p><a class="text-link light-link" href="privacy.html">Read the full privacy policy <span>↗</span></a></div><div class="privacy-points reveal delay-1"><div><span>01</span><div><strong>Local by default</strong><p>Expenses, settings, subjects, and sync state are stored in the app’s local SQLite database.</p></div></div><div><span>02</span><div><strong>Cloud only by choice</strong><p>Google Sheets sync and Drive backups happen only after you connect or start the action.</p></div></div><div><span>03</span><div><strong>Portable data</strong><p>Export to Excel or save a SQLite backup to a location you choose.</p></div></div></div></div></section>
+
+    <section id="download" class="download-section section-pad"><div class="shell download-card reveal"><div class="download-copy"><p class="eyebrow">Latest release</p><h2>Ready when<br><em>you are.</em></h2><p>Download Pocket Expense Tracker v2.0.0 for Android. Install it directly on your device and start with a clean, offline-first money log.</p><a class="button button-primary button-large" href="download/pocket-expense-tracker-v2.0.0.apk" download>Download APK <span>↓</span></a><p class="release-meta"><strong>v2.0.0</strong><span>Build 2</span><span>55.2 MB</span><span>27 Oct 2026</span></p></div><div class="install-guide"><p class="card-kicker">INSTALL IN THREE STEPS</p><ol><li><span>01</span><div><strong>Download the APK</strong><small>Use the button above on your Android device.</small></div></li><li><span>02</span><div><strong>Allow this source</strong><small>Android may ask you to allow installs from your browser.</small></div></li><li><span>03</span><div><strong>Open Pocket Expense</strong><small>Confirm the install, then start recording.</small></div></li></ol><p class="install-note">No Google Play listing is configured for this project. Only install APKs from sources you trust.</p></div></div></section>
+
+    <section class="about section-pad"><div class="shell about-grid"><div class="about-mark"><img src="assets/pocket-wallet.png" alt="Pocket Expense Tracker icon"></div><div><p class="eyebrow">The idea behind Pocket</p><h2>Personal finance should feel<br><em>practical, not performative.</em></h2><p>Pocket Expense Tracker is made for the small, everyday decisions that add up. It gives you a straightforward place to record, review, and protect your financial notes — with control over what stays on your phone and what leaves it.</p></div></div></section>
+  </main>
+  <footer class="site-footer"><div class="shell footer-top"><a class="brand footer-brand" href="#top"><span class="brand-mark"><img src="assets/pocket-wallet.png" alt=""></span><span>Pocket <strong>Expense</strong></span></a><div class="footer-links"><div><p>Explore</p><a href="#features">Features</a><a href="#screenshots">Screenshots</a><a href="#download">Download</a></div><div><p>Trust</p><a href="#privacy">Privacy</a><a href="privacy.html">Full policy</a><a href="https://github.com/barathraj0812/Pocket-Expense-Tracker" target="_blank" rel="noopener">GitHub ↗</a></div></div></div><div class="shell footer-bottom"><span>© 2026 Pocket Expense Tracker</span><span>v2.0.0 · Made for Android</span></div></footer>
+  <dialog class="lightbox" aria-label="Screenshot viewer"><button class="lightbox-close" aria-label="Close screenshot viewer">×</button><img src="" alt=""><p></p></dialog>
+  <script src="script.js"></script>
+</body>
 </html>

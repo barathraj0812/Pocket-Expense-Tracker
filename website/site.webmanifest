@@ -1,0 +1,9 @@
+{
+  "name": "Pocket Expense Tracker",
+  "short_name": "Pocket Expense",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f6faf8",
+  "theme_color": "#087f68",
+  "icons": [{"src":"assets/pocket-wallet.png","sizes":"512x512","type":"image/png"}]
+}
