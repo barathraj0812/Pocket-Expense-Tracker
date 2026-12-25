@@ -1,54 +1,75 @@
 # Pocket Expense Tracker
 
-**Pocket Expense Tracker v2.0.0** is an offline-first Flutter Android app for recording, organizing, searching, and reviewing personal expenses. Expense data is stored locally in SQLite. Optional Google Sheets synchronization, Excel export, analytics, and user-initiated backups help you manage and protect your records.
+Pocket Expense Tracker is an offline-first Flutter Android application for recording and reviewing personal expenses, income, and transfers. Local transaction data is stored in SQLite. Optional Google Sheets synchronization, workbook export, analytics, and user-initiated backups help users manage and protect their financial records.
 
-## Latest Version: v2.0.0
+## Latest Version: v3.0.0
 
-- **Version:** 2.0.0
-- **Build number:** 2
+- **Version:** 3.0.0
+- **Platform:** Android
+- **Technology:** Flutter and SQLite
 - **Android application ID:** `dev.pages.barath.pocketexpense`
 
-**Download:** Visit the [GitHub Releases page](https://github.com/barathraj0812/Pocket-Expense-Tracker/releases/latest) and download the v2.0.0 Android APK from its Assets section.
+Download the latest APK from the [GitHub Releases page](https://github.com/barathraj0812/Pocket-Expense-Tracker/releases/latest).
 
-**[Download V2](https://github.com/barathraj0812/Pocket-Expense-Tracker/releases/download/v2.0.0/pocket_expense_trackerv2.apk)**
+> **Installation note:** The app uses the application ID `dev.pages.barath.pocketexpense`. An older installation using `com.example.pocket_expense_tracker` is a separate Android application with separate private storage. Back up or export existing data and verify it before switching installations.
 
-> **Installation note:** v2 uses the application ID `dev.pages.barath.pocketexpense`. An older installation using `com.example.pocket_expense_tracker` is treated as a separate app and has separate private storage. Export or back up your old expenses and verify the backup before switching or removing the older app.
+## What's New in v3.0.0
 
-## What's New in v2.0.0
-
-- Added expense search.
-- Improved expense database functionality.
-- Improved Google Sheets synchronization and sync handling.
-- Refined the application theme and interface.
-- Updated the Android application ID to `dev.pages.barath.pocketexpense`.
-- Updated project documentation and tests.
+- Added complete income entry, editing, deletion, and search workflows.
+- Added expense/income switching on the home screen.
+- Added transfer transactions with source and destination accounts.
+- Added reusable income subjects, sources, and categories.
+- Added financial overview totals for income, expenses, and net balance.
+- Added separate Google Sheets synchronization for income and expenses.
+- Added stable transaction IDs, duplicate-safe retries, deletion tombstones, and queued offline synchronization.
+- Extended backup validation, restore migration, and Excel workbook export for the unified transaction model.
 
 ## Features
 
-- **Expense tracking:** Add, edit, and delete expenses using a subject and amount. Description, category, and payment method can also be saved. Amounts are stored as integer paise.
-- **Expense search:** Find expense records using the app's search screen.
-- **Local-first use:** SQLite is the primary data store. Expense entry, browsing, search, and Excel export work without an internet connection.
-- **Calendar and reports:** Browse daily expenses and calendar totals; review monthly totals by category, payment method, and day.
-- **Analytics:** Select preset or custom date ranges, compare periods, explore spending trends and subject/category/payment-method breakdowns, and export an analytics report.
-- **Saved subjects:** Add, rename, or delete reusable subjects. A one-off subject can be entered without saving it.
-- **Appearance:** Save a light or dark mode preference.
-- **Google Sheets:** Optionally connect a Google account to synchronize expenses to a spreadsheet. Sync is triggered in the foreground at app startup, after saving an expense, or when requested from the app. Changes queued while synchronization cannot complete can be retried when sync runs again.
-- **Excel export:** Generate and share an `.xlsx` workbook for all expenses, a selected month, or an inclusive date range.
-- **Backup and restore:** Save a SQLite backup to a location chosen through Android's document picker, or manually upload, list, and restore app-created backups in Google Drive.
+### Transactions
 
-## Screenshots
+- Add, edit, and delete expenses with a subject, amount, date, description, category, and payment method.
+- Add, edit, and delete income with a subject, source, amount, date, optional category, payment method, and description.
+- Record transfers between accounts with an amount, date, payment method, and description.
+- Browse expenses and income separately from the home screen.
+- Search combined transaction history and filter by All, Income, Expense, or Transfer.
+- Amounts are stored and calculated as integer paise for exact monetary precision.
+- Save reusable expense subjects and reusable income subjects, sources, and categories.
 
-Add genuine screenshots of the v2.0.0 app to the repository before listing them here. Do not use placeholder or blank images as app screenshots.
+### Dashboard and financial management
+
+- Review total income, total expenses, and net balance for a selected period.
+- Transfers are displayed separately and excluded from income, expense, and balance totals.
+- Browse calendar and monthly values for the selected transaction type.
+- Review expense analytics by date range, subject, category, payment method, and spending trend.
+- Export the available analytics report.
+
+### Google Sheets synchronization
+
+- Connect an authorized Google account and synchronize transactions to a spreadsheet.
+- Expenses are synchronized to the **Expenses** worksheet and income to the **Income** worksheet.
+- Stable transaction IDs and deletion timestamps are stored in hidden synchronization columns.
+- Repeated writes are duplicate-safe, and deletion tombstones prevent removed records from being recreated by older retries.
+- Changes made while synchronization cannot complete remain in a local queue for a later foreground or manual sync.
+- Synchronization is not a continuous background service and requires Google authentication, API access, and network connectivity when communicating with Google.
+
+### Export, backup, and restore
+
+- Export selected records to an `.xlsx` workbook generated locally.
+- Workbook exports include **Financial Overview**, **Income**, and **Expenses** worksheets.
+- Create a local SQLite backup using Android's document picker.
+- Upload, list, and restore app-created backups in Google Drive.
+- Validate backups before restore, retain recovery copies during replacement, and pause Sheets synchronization after restoring a historical snapshot for review.
 
 ## Install on Android
 
 1. Open the [GitHub Releases page](https://github.com/barathraj0812/Pocket-Expense-Tracker/releases/latest).
-2. Download the APK attached to the v2.0.0 release.
-3. Wait for the download to finish, then open the APK from the browser's download notification or the Downloads folder.
-4. If Android asks, allow installation from that specific source and confirm installation. The wording and settings location vary by Android version and manufacturer.
+2. Download the APK attached to the release.
+3. Open the APK from the browser download notification or the Downloads folder.
+4. If Android asks, allow installation from that specific source.
 5. Open Pocket Expense Tracker.
 
-Install APKs only from sources you trust. Android may warn about installing outside the Play Store; do not disable security protections globally. Installing over an existing copy may fail if the APK is incompatible or signed with a different certificate. No Google Play listing is configured in this project.
+Install APKs only from sources you trust. Installing over an existing copy may fail if the APK is incompatible or signed with a different certificate. No Google Play listing is configured for this project.
 
 ## Build from Source
 
@@ -71,99 +92,58 @@ flutter build apk --debug
 
 ### Release APK
 
-Release builds require the dedicated release keystore and `android/key.properties`. These signing credentials should remain outside source control. If you are building from a fresh clone, configure your own signing setup before building a release.
-
-Create the keystore outside the repository. `keytool` prompts for passwords; do not put passwords directly in the command:
-
-```powershell
-New-Item -ItemType Directory -Force "C:\Users\<YourUser>\AndroidSigning"
-keytool -genkeypair -v `
-  -keystore "C:\Users\<YourUser>\AndroidSigning\pocket-expense-release.jks" `
-  -storetype JKS `
-  -keyalg RSA `
-  -keysize 4096 `
-  -validity 10000 `
-  -alias pocket-expense
-```
-
-Create `android\key.properties` with your real values:
-
-```properties
-storePassword=REPLACE_WITH_KEYSTORE_PASSWORD
-keyPassword=REPLACE_WITH_KEY_PASSWORD
-keyAlias=pocket-expense
-storeFile=C:/Users/<YourUser>/AndroidSigning/pocket-expense-release.jks
-```
-
-Replace every placeholder with your actual configuration. Keep the keystore and passwords backed up securely and separate from source control. Losing the key can prevent future APK updates from installing over the existing app.
-
-Build the release APK:
+Release builds require a release keystore and `android/key.properties`. Keep signing credentials outside source control. Configure your own signing setup before building a release from a fresh clone.
 
 ```powershell
 flutter build apk --release
 ```
 
-Flutter writes the APK to `build\app\outputs\flutter-apk\app-release.apk`. Verify the APK signature against the certificate in the configured release keystore before distributing it. Renaming an APK does not change its signing certificate. Do not overwrite older release assets when preparing a new release.
+Flutter writes the APK to `build\app\outputs\flutter-apk\app-release.apk`. Keep the application ID and signing certificate consistent for upgrade installation.
 
 ## Google Services Setup
 
 Google sign-in and API access require a Google Cloud project and OAuth configuration.
 
-1. In Google Cloud Console, create or select a project and enable **Google Sheets API**. Enable **Google Drive API** if you plan to use Drive backups.
-2. Configure the OAuth consent screen for the intended users. For Drive backups, allow the `https://www.googleapis.com/auth/drive.file` scope.
-3. Create an Android OAuth client for package `dev.pages.barath.pocketexpense`, using the SHA-1 fingerprint for the certificate that signs the APK. The release certificate SHA-1 used for this project is `D8:5C:BF:F2:3F:76:D7:9B:47:76:F2:2C:6B:F5:FD:97:73:17:A6:9C`. Register the debug certificate separately if testing a debug build.
-4. Ensure the Google account is permitted by the consent-screen and test-user configuration.
-5. Install the configured app. In **Misc.**, choose **Connect Google / Create sheet** to create and connect a spreadsheet.
+1. Create or select a Google Cloud project and enable **Google Sheets API**. Enable **Google Drive API** if Drive backups are required.
+2. Configure the OAuth consent screen for the intended users. Drive backups use the `https://www.googleapis.com/auth/drive.file` scope.
+3. Create an Android OAuth client for package `dev.pages.barath.pocketexpense` using the SHA-1 fingerprint of the certificate that signs the APK.
+4. Add intended users to the consent-screen test-user configuration where applicable.
+5. Install the configured app and use the Google connection action in the app's **Misc.** section.
 
-Do not place OAuth secrets, tokens, or signing credentials in this repository. Google Sheets synchronization requires connectivity for sign-in and API requests. Sync is foreground-triggered; the app does not implement continuous background synchronization or a network-recovery monitor. A spreadsheet that becomes inaccessible is not silently replaced; use the app's explicit destination or retry actions after resolving access.
+Do not place OAuth secrets, tokens, or signing credentials in this repository. A spreadsheet that becomes inaccessible is not silently replaced; resolve access or use the app's explicit retry or destination actions.
 
-## Android Application Identity
+## Export, Backup, and Restore Details
 
-The Android application ID is `dev.pages.barath.pocketexpense`. Future APK releases must keep this ID and use the same signing certificate to install as updates.
+Local entry, browsing, search, and workbook export work without an internet connection. Google Sheets and Google Drive operations require network access and user authorization.
 
-The former `com.example.pocket_expense_tracker` installation is a separate Android app with separate private storage. Export or back up its data and verify the backup before removing it.
+Local SQLite backup and restore use Android's system document picker. Google Drive backup upload, history listing, and restore are user-initiated. Restoring an older snapshot can discard transactions and settings created afterward, so create a backup before restoring and review the restored data before resuming synchronization.
 
-The Google Sheet's visible columns are **Date**, **Subject**, **Amount (₹)**, **Category**, **Description**, and **Payment Method**. Stable record IDs and deletion timestamps are stored in hidden columns. A deletion is synchronized as a tombstone so a retry does not recreate a removed row.
-
-## Export, Backup, and Restore
-
-### Excel export
-
-From **Misc. → Excel export**, choose all records, a month, or an inclusive date range. The generated workbook contains date-first columns: Date, Subject, Amount (₹), Category, Description, and Payment Method. The app shares the `.xlsx` file through Android's share sheet; choose a destination there to keep it. Export is generated locally and works offline.
-
-### Local SQLite backup
-
-From **Misc. → Backup and Restore**, create a database snapshot and save it with Android's system document picker. Local backup and restore do not require Google sign-in or connectivity. Restore validates the selected database and asks for confirmation before replacing current local data.
-
-### Google Drive backup
-
-Drive backup upload, history listing, and restore are user-initiated in the same **Backup and Restore** screen and require Google sign-in, the Drive API, and network access. The app requests the `drive.file` scope and manages its tagged backups in its dedicated folder; this scope does not provide unrestricted access to all Drive files.
-
-Restoring an older snapshot can discard expenses and settings created after that backup. The app creates a safety copy before replacement and pauses Sheets sync after restore until you review the data and choose how to proceed. Backups and exported files are not end-to-end encrypted by the app; protect any destination where you save them.
+Backups and exported files are not end-to-end encrypted by the app. Protect any destination where financial data is stored or shared.
 
 ## Technology
 
 | Component | Use |
 | --- | --- |
-| Flutter and Dart | Android application and UI |
-| SQLite (`sqflite`) | On-device expense database, settings, subjects, and sync queue |
+| Flutter and Dart | Android application and user interface |
+| SQLite (`sqflite`) | On-device transactions, settings, reusable values, and synchronization queue |
 | Google Sign-In and Google APIs | Optional Sheets synchronization and Drive backup |
 | `excel` | Local `.xlsx` workbook generation |
 | Android document picker and share sheet | User-selected backup files and export destinations |
 
 ## Privacy and Data Handling
 
-Expense details, custom subjects, app settings, and synchronization queue metadata are stored in the app's SQLite database on the device. Google receives expense fields and record metadata when the user connects and synchronizes a spreadsheet. Drive files are uploaded only when the user starts a backup and authorizes access. Exported files are shared through the destination selected by the user.
+Transaction details, reusable values, app settings, stable identifiers, deletion records, and synchronization queue metadata are stored in the app's SQLite database on the device. Google receives transaction fields and record metadata when the user connects and synchronizes a spreadsheet. Drive files are uploaded only when the user starts a backup and authorizes access. Exported files are shared through the destination selected by the user.
 
-The app has no app-operated backend, advertising, or analytics collection. Google processes information sent to its services under Google's own terms. The in-app **Privacy Policy**, **Data Storage and Synchronization**, and **Backup and Restore Policy** pages describe these flows. Treat spreadsheets, backups, and exports as personal financial data.
+The app has no app-operated backend, advertising, or analytics collection. Google processes information sent to its services under Google's own terms. Treat spreadsheets, backups, and exported files as personal financial data.
 
 ## Known Limitations
 
-- Google Sheets and Drive operations require the publisher's Google Cloud OAuth configuration, API access, and network connectivity.
+- Google Sheets and Drive operations require OAuth configuration, API access, and network connectivity.
 - Sheets synchronization is foreground-triggered; it is not a continuous background service.
-- Release signing requires the dedicated external keystore and ignored `android/key.properties` file.
 - Restoring a historical database replaces local state and pauses Sheets synchronization for review.
-- No Google Play listing is configured in this project.
+- Release signing requires a configured external keystore.
+- Historical data import and expanded financial analytics are future plans, not v3.0.0 features.
+- No Google Play listing is configured for this project.
 
 ## License and Copyright
 
@@ -176,3 +156,4 @@ Copyright © 2026 Barath M · Chennai, Tamil Nadu, India.
 - [GitHub repository](https://github.com/barathraj0812/Pocket-Expense-Tracker)
 - [GitHub Releases](https://github.com/barathraj0812/Pocket-Expense-Tracker/releases)
 - [Latest release](https://github.com/barathraj0812/Pocket-Expense-Tracker/releases/latest)
+
