@@ -13,6 +13,8 @@ import 'analytics_screen.dart';
 import 'backup_restore_screen.dart';
 import 'custom_subjects_screen.dart';
 import 'expense_search_screen.dart';
+import 'financial_dashboard.dart';
+import 'transaction_form.dart';
 import 'policy_screen.dart';
 import '../services/expense_sync_engine.dart';
 import '../services/excel_export_service.dart';
@@ -59,6 +61,7 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   int tab = 0;
+  TransactionType section = TransactionType.expense;
   bool? _localDarkMode;
   DateTime selected = DateTime.now(),
       month = DateTime(DateTime.now().year, DateTime.now().month);
@@ -99,14 +102,16 @@ class _HomeScreenState extends State<HomeScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text(
-          'Pocket Expense Tracker',
+          section == TransactionType.income
+              ? 'Pocket Income Tracker'
+              : 'Pocket Expense Tracker',
           style: TextStyle(fontWeight: FontWeight.w800),
         ),
         centerTitle: false,
         actions: (tab == 0 || tab == 2)
             ? [
                 IconButton(
-                  tooltip: 'Search all expenses',
+                  tooltip: 'Search transactions',
                   onPressed: _openSearch,
                   icon: const Icon(Icons.search),
                 ),
@@ -133,42 +138,77 @@ class _HomeScreenState extends State<HomeScreen> {
       floatingActionButton: (tab == 0 || tab == 2)
           ? FloatingActionButton.extended(
               onPressed: _add,
-              backgroundColor: scheme.primary,
+              backgroundColor: section == TransactionType.income
+                  ? const Color(0xFF087E8B)
+                  : scheme.primary,
               foregroundColor: scheme.onPrimary,
               icon: const Icon(Icons.add),
-              label: Text('Add expense'),
+              label: Text(
+                section == TransactionType.income
+                    ? 'Add income'
+                    : 'Add expense',
+              ),
             )
           : null,
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: tab,
-        onDestinationSelected: (i) => setState(() {
-          tab = i;
-          if (i == 2) selected = DateTime.now();
-        }),
-        backgroundColor: colors.navigation,
-        indicatorColor: colors.raisedSurface,
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.receipt_long_outlined),
-            label: 'Expense',
+      bottomNavigationBar: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            color: colors.navigation,
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+            child: SegmentedButton<TransactionType>(
+              segments: const [
+                ButtonSegment(
+                  value: TransactionType.expense,
+                  icon: Icon(Icons.remove_circle_outline),
+                  label: Text('Expense'),
+                ),
+                ButtonSegment(
+                  value: TransactionType.income,
+                  icon: Icon(Icons.add_circle_outline),
+                  label: Text('Income'),
+                ),
+              ],
+              selected: {section},
+              onSelectionChanged: (value) =>
+                  setState(() => section = value.first),
+            ),
           ),
-          NavigationDestination(
-            icon: Icon(Icons.calendar_month_outlined),
-            label: 'Calendar',
+          NavigationBar(
+            selectedIndex: tab,
+            onDestinationSelected: (i) => setState(() {
+              tab = i;
+              if (i == 2) selected = DateTime.now();
+            }),
+            backgroundColor: colors.navigation,
+            indicatorColor: colors.raisedSurface,
+            destinations: const [
+              NavigationDestination(
+                icon: Icon(Icons.receipt_long_outlined),
+                label: 'Expense',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.calendar_month_outlined),
+                label: 'Calendar',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.today_outlined),
+                label: 'Today',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.bar_chart_outlined),
+                label: 'Report',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.insights_outlined),
+                label: 'Analytics',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.more_horiz),
+                label: 'Misc.',
+              ),
+            ],
           ),
-          NavigationDestination(
-            icon: Icon(Icons.today_outlined),
-            label: 'Today',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.bar_chart_outlined),
-            label: 'Report',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.insights_outlined),
-            label: 'Analytics',
-          ),
-          NavigationDestination(icon: Icon(Icons.more_horiz), label: 'Misc.'),
         ],
       ),
     );
@@ -182,7 +222,13 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _daily() => FutureBuilder<List<Expense>>(
     key: ValueKey('d$refresh${dateKey(selected)}'),
-    future: widget.database.day(selected),
+    future: section == TransactionType.expense
+        ? widget.database.day(selected)
+        : widget.database.transactions(
+            startDate: selected,
+            endDate: selected,
+            type: section,
+          ),
     builder: (c, s) {
       final rows = s.data ?? [];
       final sum = rows.fold<int>(0, (a, e) => a + e.amountPaise);
@@ -199,7 +245,9 @@ class _HomeScreenState extends State<HomeScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'TOTAL SPENT',
+                        section == TransactionType.income
+                            ? 'TOTAL RECEIVED'
+                            : 'TOTAL SPENT',
                         style: TextStyle(
                           letterSpacing: 1.1,
                           fontWeight: FontWeight.w700,
@@ -210,7 +258,9 @@ class _HomeScreenState extends State<HomeScreen> {
                       Text(
                         formatPaise(sum),
                         style: TextStyle(
-                          color: context.appPalette.expense,
+                          color: section == TransactionType.income
+                              ? const Color(0xFF087E8B)
+                              : context.appPalette.expense,
                           fontWeight: FontWeight.w800,
                           fontSize: 28,
                         ),
@@ -219,7 +269,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 ),
                 Text(
-                  '${rows.length} ${rows.length == 1 ? 'expense' : 'expenses'}',
+                  '${rows.length} ${rows.length == 1 ? section.label.toLowerCase() : '${section.label.toLowerCase()}s'}',
                   style: TextStyle(
                     color: Theme.of(context).colorScheme.primary,
                   ),
@@ -232,8 +282,8 @@ class _HomeScreenState extends State<HomeScreen> {
             Center(child: CircularProgressIndicator())
           else if (rows.isEmpty)
             _empty(
-              'No expenses for this day',
-              'Add your first expense to start your book.',
+              'No ${section.label.toLowerCase()} for this day',
+              'Add your first ${section.label.toLowerCase()} to start your book.',
             )
           else
             ...rows.map(_expenseTile),
@@ -294,8 +344,12 @@ class _HomeScreenState extends State<HomeScreen> {
         leading: CircleAvatar(
           backgroundColor: context.appPalette.iconSurface,
           child: Icon(
-            _icon(e.category),
-            color: Theme.of(context).colorScheme.primary,
+            e.transactionType == TransactionType.income
+                ? Icons.account_balance_wallet_outlined
+                : _icon(e.category),
+            color: e.transactionType == TransactionType.income
+                ? const Color(0xFF087E8B)
+                : Theme.of(context).colorScheme.primary,
           ),
         ),
         title: Text(e.subject, style: TextStyle(fontWeight: FontWeight.w700)),
@@ -306,7 +360,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 if ((e.description ?? '').trim().isNotEmpty)
                   e.description!.trim(),
               ].join(' · ').isEmpty
-              ? 'Expense'
+              ? e.transactionType.label
               : [
                   if ((e.category ?? '').isNotEmpty) e.category!,
                   if ((e.paymentMethod ?? '').isNotEmpty) e.paymentMethod!,
@@ -322,13 +376,15 @@ class _HomeScreenState extends State<HomeScreen> {
             Text(
               formatPaise(e.amountPaise),
               style: TextStyle(
-                color: context.appPalette.expense,
+                color: e.transactionType == TransactionType.income
+                    ? const Color(0xFF087E8B)
+                    : context.appPalette.expense,
                 fontWeight: FontWeight.w800,
                 fontSize: 16,
               ),
             ),
             PopupMenuButton<String>(
-              tooltip: 'Expense actions',
+              tooltip: '${e.transactionType.label} actions',
               onSelected: (action) =>
                   action == 'edit' ? _editExpense(e) : _deleteExpense(e),
               itemBuilder: (_) => const [
@@ -343,7 +399,13 @@ class _HomeScreenState extends State<HomeScreen> {
   );
   Widget _calendar() => FutureBuilder<List<Expense>>(
     key: ValueKey('c$refresh${month.year}'),
-    future: widget.database.year(month.year),
+    future: section == TransactionType.expense
+        ? widget.database.year(month.year)
+        : widget.database.transactions(
+            startDate: DateTime(month.year),
+            endDate: DateTime(month.year, 12, 31),
+            type: section,
+          ),
     builder: (c, s) {
       final rows = s.data ?? [];
       final totals = List<int>.filled(12, 0);
@@ -385,7 +447,9 @@ class _HomeScreenState extends State<HomeScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'YEARLY EXPENSES',
+                  section == TransactionType.income
+                      ? 'YEARLY INCOME'
+                      : 'YEARLY EXPENSES',
                   style: TextStyle(
                     color: Theme.of(context).colorScheme.primary,
                     fontWeight: FontWeight.w700,
@@ -397,7 +461,9 @@ class _HomeScreenState extends State<HomeScreen> {
                   formatPaise(yearTotal),
                   style: TextStyle(
                     fontSize: 27,
-                    color: context.appPalette.expense,
+                    color: section == TransactionType.income
+                        ? const Color(0xFF087E8B)
+                        : context.appPalette.expense,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
@@ -462,7 +528,11 @@ class _HomeScreenState extends State<HomeScreen> {
       );
     },
   );
-  Widget _report() {
+  Widget _report() => section == TransactionType.expense
+      ? _legacyExpenseReport()
+      : FinancialDashboard(database: widget.database, refreshToken: refresh);
+
+  Widget _legacyExpenseReport() {
     return FutureBuilder<List<Expense>>(
       key: ValueKey('r$refresh${month.year}-${month.month}'),
       future: widget.database.month(month.year, month.month),
@@ -770,6 +840,7 @@ class _HomeScreenState extends State<HomeScreen> {
             _action('Export all expenses', () => _export('all')),
             _action('Export selected month', () => _export('month')),
             _action('Export date range', () => _export('range')),
+            _action('Record a transfer', _addTransfer),
           ],
         ),
       ),
@@ -929,7 +1000,7 @@ class _HomeScreenState extends State<HomeScreen> {
         if (b == null) return;
       }
       final rows = mode == 'all'
-          ? await widget.database.all()
+          ? await widget.database.transactions()
           : mode == 'month'
           ? await widget.database.month(month.year, month.month)
           : await widget.database.range(a!, b!);
@@ -969,7 +1040,33 @@ class _HomeScreenState extends State<HomeScreen> {
       context: context,
       isScrollControlled: true,
       backgroundColor: Theme.of(context).colorScheme.surface,
-      builder: (c) => ExpenseForm(date: selected, database: widget.database),
+      builder: (c) => section == TransactionType.expense
+          ? ExpenseForm(date: selected, database: widget.database)
+          : TransactionForm(
+              database: widget.database,
+              type: section,
+              date: selected,
+            ),
+    );
+    if (result == true) {
+      changed();
+      if (await widget.database.setting('google_connected') == 'true' &&
+          mounted) {
+        await _runSync();
+      }
+    }
+  }
+
+  Future<void> _addTransfer() async {
+    final result = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Theme.of(context).colorScheme.surface,
+      builder: (_) => TransactionForm(
+        database: widget.database,
+        type: TransactionType.transfer,
+        date: selected,
+      ),
     );
     if (result == true) {
       changed();
@@ -997,11 +1094,18 @@ class _HomeScreenState extends State<HomeScreen> {
       context: context,
       isScrollControlled: true,
       backgroundColor: Theme.of(context).colorScheme.surface,
-      builder: (_) => ExpenseForm(
-        date: DateTime.parse(expense.expenseDate),
-        database: widget.database,
-        expense: expense,
-      ),
+      builder: (_) => expense.transactionType == TransactionType.expense
+          ? ExpenseForm(
+              date: DateTime.parse(expense.expenseDate),
+              database: widget.database,
+              expense: expense,
+            )
+          : TransactionForm(
+              database: widget.database,
+              type: expense.transactionType,
+              date: DateTime.parse(expense.expenseDate),
+              transaction: expense,
+            ),
     );
     if (result != true || !mounted) return false;
     changed();
@@ -1016,9 +1120,9 @@ class _HomeScreenState extends State<HomeScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Delete expense?'),
+        title: Text('Delete ${expense.transactionType.label.toLowerCase()}?'),
         content: const Text(
-          'This expense will be removed from your views and marked for sync deletion.',
+          'This transaction will be removed from your views and marked for sync deletion.',
         ),
         actions: [
           TextButton(
@@ -1044,7 +1148,9 @@ class _HomeScreenState extends State<HomeScreen> {
       return true;
     } catch (_) {
       if (mounted) {
-        _message('Could not delete this expense. It remains saved locally.');
+        _message(
+          'Could not delete this transaction. It remains saved locally.',
+        );
       }
       return false;
     }
@@ -1067,7 +1173,7 @@ class _HomeScreenState extends State<HomeScreen> {
         backgroundColor: Theme.of(context).colorScheme.surface,
         title: Text(e.subject),
         content: Text(
-          'Amount: ${formatPaise(e.amountPaise)}\nDate: ${e.expenseDate}\nCategory: ${e.category ?? '—'}\nPayment: ${e.paymentMethod ?? '—'}\nDescription: ${e.description?.isNotEmpty == true ? e.description : '—'}\nCreated: ${e.createdAt}',
+          'Type: ${e.transactionType.label}\nAmount: ${formatPaise(e.amountPaise)}\nDate: ${e.expenseDate}\nCategory: ${e.category ?? '—'}\nPayment: ${e.paymentMethod ?? '—'}\n${e.transactionType == TransactionType.income ? 'Source: ${e.source ?? '—'}\n' : ''}Description: ${e.description?.isNotEmpty == true ? e.description : '—'}\nCreated: ${e.createdAt}',
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(c), child: Text('Close')),
@@ -1083,9 +1189,11 @@ class _HomeScreenState extends State<HomeScreen> {
               final yes = await showDialog<bool>(
                 context: c,
                 builder: (d) => AlertDialog(
-                  title: Text('Delete expense?'),
+                  title: Text(
+                    'Delete ${e.transactionType.label.toLowerCase()}?',
+                  ),
                   content: Text(
-                    'This expense will be removed from your views and marked for sync deletion.',
+                    'This transaction will be removed from your views and marked for sync deletion.',
                   ),
                   actions: [
                     TextButton(
@@ -1108,7 +1216,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 } catch (_) {
                   if (context.mounted) {
                     _message(
-                      'Could not delete this expense. It remains saved locally.',
+                      'Could not delete this transaction. It remains saved locally.',
                     );
                   }
                 }

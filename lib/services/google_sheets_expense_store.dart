@@ -4,9 +4,25 @@ import '../models/expense.dart';
 import 'expense_sync_engine.dart';
 
 class GoogleSheetsExpenseStore implements ExpenseRemoteStore {
-  GoogleSheetsExpenseStore({required this.api, required this.spreadsheetId});
+  GoogleSheetsExpenseStore({
+    required this.api,
+    required this.spreadsheetId,
+    this.sheetName = expenseSheet,
+  });
 
   static const expenseSheet = 'Expenses';
+  static const incomeSheet = 'Income';
+  static const incomeHeaders = [
+    'Date',
+    'Subject',
+    'Amount (₹)',
+    'Category',
+    'Source',
+    'Description',
+    'Payment Method',
+    'Income ID',
+    'Deleted At',
+  ];
   static const legacySheet = '__PocketExpenseLegacy';
   static const headers = [
     'Date',
@@ -41,6 +57,7 @@ class GoogleSheetsExpenseStore implements ExpenseRemoteStore {
 
   final sheets.SheetsApi api;
   final String spreadsheetId;
+  final String sheetName;
   bool _ready = false;
 
   static List<Object?> cellsFor(Expense expense) {
@@ -82,14 +99,18 @@ class GoogleSheetsExpenseStore implements ExpenseRemoteStore {
   @override
   Future<void> ensureReady() async {
     if (_ready) return;
+    if (sheetName == incomeSheet) {
+      await _ensureIncomeReady();
+      return;
+    }
     var spreadsheet = await _getSpreadsheet();
     var byTitle = _sheetsByTitle(spreadsheet);
-    var expenseTab = byTitle[expenseSheet];
+    var expenseTab = byTitle[sheetName];
     var legacyTab = byTitle[legacySheet];
     List<List<Object?>>? legacyRows;
 
     if (expenseTab != null) {
-      final header = await _values('$expenseSheet!A1:J1');
+      final header = await _values('$sheetName!A1:J1');
       if (GoogleSheetsExpenseStore._isLegacyHeader(
         header.firstOrNull ?? const [],
       )) {
@@ -99,7 +120,7 @@ class GoogleSheetsExpenseStore implements ExpenseRemoteStore {
             retryable: false,
           );
         }
-        legacyRows = await _values('$expenseSheet!A:J');
+        legacyRows = await _values('$sheetName!A:J');
         await api.spreadsheets.batchUpdate(
           sheets.BatchUpdateSpreadsheetRequest(
             requests: [
@@ -115,7 +136,7 @@ class GoogleSheetsExpenseStore implements ExpenseRemoteStore {
               ),
               sheets.Request(
                 addSheet: sheets.AddSheetRequest(
-                  properties: sheets.SheetProperties(title: expenseSheet),
+                  properties: sheets.SheetProperties(title: sheetName),
                 ),
               ),
             ],
@@ -124,7 +145,7 @@ class GoogleSheetsExpenseStore implements ExpenseRemoteStore {
         );
         spreadsheet = await _getSpreadsheet();
         byTitle = _sheetsByTitle(spreadsheet);
-        expenseTab = byTitle[expenseSheet];
+        expenseTab = byTitle[sheetName];
         legacyTab = byTitle[legacySheet];
       }
     }
@@ -135,7 +156,7 @@ class GoogleSheetsExpenseStore implements ExpenseRemoteStore {
           requests: [
             sheets.Request(
               addSheet: sheets.AddSheetRequest(
-                properties: sheets.SheetProperties(title: expenseSheet),
+                properties: sheets.SheetProperties(title: sheetName),
               ),
             ),
           ],
@@ -144,7 +165,7 @@ class GoogleSheetsExpenseStore implements ExpenseRemoteStore {
       );
       spreadsheet = await _getSpreadsheet();
       byTitle = _sheetsByTitle(spreadsheet);
-      expenseTab = byTitle[expenseSheet];
+      expenseTab = byTitle[sheetName];
       legacyTab = byTitle[legacySheet];
     }
 
@@ -156,10 +177,10 @@ class GoogleSheetsExpenseStore implements ExpenseRemoteStore {
       );
     }
 
-    final header = await _values('$expenseSheet!A1:H1');
+    final header = await _values('$sheetName!A1:H1');
     final row = header.firstOrNull ?? const [];
     if (row.isEmpty || row.firstOrNull == null || row.first == '') {
-      final existingRows = await _values('$expenseSheet!A:H');
+      final existingRows = await _values('$sheetName!A:H');
       if (existingRows.length > 1) {
         throw const SyncFailure(
           'The Expenses tab contains data without a recognized header. No data was changed; back up or review the tab before retrying.',
@@ -174,8 +195,8 @@ class GoogleSheetsExpenseStore implements ExpenseRemoteStore {
           : _convertLegacy(archiveRows);
       await _writeInitialRows(sheetId, converted);
     } else if (GoogleSheetsExpenseStore._hasPreviousCurrentHeaders(row)) {
-      final previousRows = await _values('$expenseSheet!A:H');
-      final previousMeta = await _values('$expenseSheet!G1:H1');
+      final previousRows = await _values('$sheetName!A:H');
+      final previousMeta = await _values('$sheetName!G1:H1');
       final meta = previousMeta.firstOrNull ?? const [];
       if (meta.length < 2 || meta[0] != headers[6] || meta[1] != headers[7]) {
         throw const SyncFailure(
@@ -186,14 +207,14 @@ class GoogleSheetsExpenseStore implements ExpenseRemoteStore {
       final reordered = remapPreviousCurrentRows(previousRows);
       // One range write keeps each expense and its hidden ID/tombstone paired.
       // If the response is lost after commit, the new header makes retry safe.
-      await _updateValues('$expenseSheet!A1:H${reordered.length}', reordered);
+      await _updateValues('$sheetName!A1:H${reordered.length}', reordered);
     } else if (!GoogleSheetsExpenseStore._hasCurrentHeaders(row)) {
       throw const SyncFailure(
         'The saved spreadsheet has an unrecognized Expenses layout. No existing data was changed; review or back up the tab before retrying.',
         retryable: false,
       );
     } else {
-      final metaHeaders = await _values('$expenseSheet!G1:H1');
+      final metaHeaders = await _values('$sheetName!G1:H1');
       final meta = metaHeaders.firstOrNull ?? const [];
       if (meta.length < 2 || meta[0] != headers[6] || meta[1] != headers[7]) {
         if (meta.any((value) => value.toString().isNotEmpty)) {
@@ -202,11 +223,11 @@ class GoogleSheetsExpenseStore implements ExpenseRemoteStore {
             retryable: false,
           );
         }
-        await _updateValues('$expenseSheet!G1:H1', [headers.skip(6).toList()]);
+        await _updateValues('$sheetName!G1:H1', [headers.skip(6).toList()]);
       }
       // Resume an interrupted legacy migration only when the new tab has no
       // expense rows yet; never overwrite a populated current-format tab.
-      final currentIds = await _values('$expenseSheet!G2:G');
+      final currentIds = await _values('$sheetName!G2:G');
       if (currentIds.isEmpty && legacyRows == null && legacyTab != null) {
         final archived = await _values('$legacySheet!A:J');
         if (archived.length > 1) {
@@ -240,7 +261,11 @@ class GoogleSheetsExpenseStore implements ExpenseRemoteStore {
   @override
   Future<void> apply(Expense expense) async {
     await ensureReady();
-    final ids = await _values('$expenseSheet!G:G');
+    if (sheetName == incomeSheet) {
+      await _applyIncome(expense);
+      return;
+    }
+    final ids = await _values('$sheetName!G:G');
     final matches = <int>[];
     for (var i = 1; i < ids.length; i++) {
       if (ids[i].isNotEmpty && ids[i][0].toString() == expense.id) {
@@ -248,14 +273,113 @@ class GoogleSheetsExpenseStore implements ExpenseRemoteStore {
       }
     }
     final rowNumber = matches.isEmpty ? ids.length + 1 : matches.first;
-    await _updateValues('$expenseSheet!A$rowNumber:H$rowNumber', [
+    await _updateValues('$sheetName!A$rowNumber:H$rowNumber', [
       cellsFor(expense),
     ]);
     // Repair duplicate legacy rows for this stable identity without matching
     // on user-editable fields such as subject, amount, or date.
     for (final duplicateRow in matches.skip(1)) {
-      await _updateValues('$expenseSheet!A$duplicateRow:H$duplicateRow', [
+      await _updateValues('$sheetName!A$duplicateRow:H$duplicateRow', [
         List<Object?>.filled(headers.length, ''),
+      ]);
+    }
+  }
+
+  Future<void> _ensureIncomeReady() async {
+    var spreadsheet = await _getSpreadsheet();
+    var tab = _sheetsByTitle(spreadsheet)[incomeSheet];
+    if (tab == null) {
+      await api.spreadsheets.batchUpdate(
+        sheets.BatchUpdateSpreadsheetRequest(
+          requests: [
+            sheets.Request(
+              addSheet: sheets.AddSheetRequest(
+                properties: sheets.SheetProperties(title: incomeSheet),
+              ),
+            ),
+          ],
+        ),
+        spreadsheetId,
+      );
+      spreadsheet = await _getSpreadsheet();
+      tab = _sheetsByTitle(spreadsheet)[incomeSheet];
+    }
+    final sheetId = tab?.properties?.sheetId;
+    if (sheetId == null) {
+      throw const SyncFailure(
+        'The saved spreadsheet has no usable Income tab. Local transactions remain queued.',
+        retryable: false,
+      );
+    }
+    final header = await _values('$incomeSheet!A1:I1');
+    final row = header.firstOrNull ?? const [];
+    if (row.isEmpty || row.firstOrNull == null || row.first == '') {
+      final existing = await _values('$incomeSheet!A:I');
+      if (existing.length > 1) {
+        throw const SyncFailure(
+          'The Income tab contains data without a recognized header. No data was changed.',
+          retryable: false,
+        );
+      }
+      await _updateValues('$incomeSheet!A1:I1', [incomeHeaders]);
+    } else if (row.length < incomeHeaders.length ||
+        !List.generate(incomeHeaders.length, (i) => row[i].toString())
+            .asMap()
+            .entries
+            .every((entry) => entry.value == incomeHeaders[entry.key])) {
+      throw const SyncFailure(
+        'The saved Income tab has an unrecognized layout. No existing data was changed.',
+        retryable: false,
+      );
+    }
+    await api.spreadsheets.batchUpdate(
+      sheets.BatchUpdateSpreadsheetRequest(
+        requests: [
+          sheets.Request(
+            updateDimensionProperties: sheets.UpdateDimensionPropertiesRequest(
+              range: sheets.DimensionRange(
+                sheetId: sheetId,
+                dimension: 'COLUMNS',
+                startIndex: 7,
+                endIndex: 9,
+              ),
+              properties: sheets.DimensionProperties(hiddenByUser: true),
+              fields: 'hiddenByUser',
+            ),
+          ),
+        ],
+      ),
+      spreadsheetId,
+    );
+    _ready = true;
+  }
+
+  Future<void> _applyIncome(Expense income) async {
+    final ids = await _values('$incomeSheet!H:H');
+    final matches = <int>[];
+    for (var i = 1; i < ids.length; i++) {
+      if (ids[i].isNotEmpty && ids[i][0].toString() == income.id) {
+        matches.add(i + 1);
+      }
+    }
+    final rowNumber = matches.isEmpty ? ids.length + 1 : matches.first;
+    final deleted = income.deletedAt != null;
+    await _updateValues('$incomeSheet!A$rowNumber:I$rowNumber', [
+      [
+        if (deleted) '' else _displayDate(income.expenseDate),
+        if (deleted) '' else income.subject,
+        if (deleted) '' else income.amountPaise / 100.0,
+        if (deleted) '' else income.category ?? '',
+        if (deleted) '' else income.source ?? '',
+        if (deleted) '' else income.description ?? '',
+        if (deleted) '' else income.paymentMethod ?? '',
+        income.id,
+        income.deletedAt ?? '',
+      ],
+    ]);
+    for (final duplicateRow in matches.skip(1)) {
+      await _updateValues('$incomeSheet!A$duplicateRow:I$duplicateRow', [
+        List<Object?>.filled(incomeHeaders.length, ''),
       ]);
     }
   }
@@ -355,7 +479,7 @@ class GoogleSheetsExpenseStore implements ExpenseRemoteStore {
         : rows;
     // Empty string values clear the active cells for tombstoned rows while
     // retaining IDs and deletion timestamps in the hidden metadata columns.
-    await _updateValues('$expenseSheet!A1:H${values.length}', values);
+    await _updateValues('$sheetName!A1:H${values.length}', values);
   }
 
   Future<void> _formatAndHideInternalColumns(int sheetId) async {

@@ -137,7 +137,12 @@ void main() {
           await d.execute(
             'CREATE TABLE app_settings(key TEXT PRIMARY KEY, value TEXT NOT NULL)',
           );
-          await d.insert('expenses', expense().toMap());
+          final legacy = expense().toMap()
+            ..remove('transaction_type')
+            ..remove('source')
+            ..remove('transfer_from')
+            ..remove('transfer_to');
+          await d.insert('expenses', legacy);
           await d.insert('sync_queue', {
             'expense_id': 'test-expense-1',
             'operation': 'upsert',

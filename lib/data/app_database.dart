@@ -22,10 +22,10 @@ class AppDatabase {
     _databasePath = path;
     _db = await openDatabase(
       path,
-      version: 4,
+      version: 5,
       onCreate: (d, v) async {
         await d.execute(
-          'CREATE TABLE expenses(id TEXT PRIMARY KEY, subject TEXT NOT NULL, amount_paise INTEGER NOT NULL CHECK(amount_paise > 0), expense_date TEXT NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL, description TEXT, payment_method TEXT, category TEXT, deleted_at TEXT, sync_status TEXT NOT NULL DEFAULT \'pending\')',
+          'CREATE TABLE expenses(id TEXT PRIMARY KEY, subject TEXT NOT NULL, amount_paise INTEGER NOT NULL CHECK(amount_paise > 0), expense_date TEXT NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL, description TEXT, payment_method TEXT, category TEXT, deleted_at TEXT, sync_status TEXT NOT NULL DEFAULT \'pending\', transaction_type TEXT NOT NULL DEFAULT \'expense\' CHECK(transaction_type IN (\'expense\',\'income\',\'transfer\')), source TEXT, transfer_from TEXT, transfer_to TEXT)',
         );
         await d.execute(
           'CREATE INDEX expenses_date_idx ON expenses(expense_date)',
@@ -41,6 +41,12 @@ class AppDatabase {
         );
         await d.execute(
           'CREATE TABLE custom_subjects(subject TEXT PRIMARY KEY)',
+        );
+        await d.execute(
+          'CREATE TABLE reusable_values(kind TEXT NOT NULL, value TEXT NOT NULL, PRIMARY KEY(kind, value))',
+        );
+        await d.execute(
+          'CREATE INDEX expenses_type_date_idx ON expenses(transaction_type, expense_date)',
         );
       },
       onUpgrade: (d, oldVersion, newVersion) async {
@@ -58,6 +64,20 @@ class AppDatabase {
         if (oldVersion < 4) {
           await d.execute(
             'CREATE TABLE custom_subjects(subject TEXT PRIMARY KEY)',
+          );
+        }
+        if (oldVersion < 5) {
+          await d.execute(
+            "ALTER TABLE expenses ADD COLUMN transaction_type TEXT NOT NULL DEFAULT 'expense'",
+          );
+          await d.execute('ALTER TABLE expenses ADD COLUMN source TEXT');
+          await d.execute('ALTER TABLE expenses ADD COLUMN transfer_from TEXT');
+          await d.execute('ALTER TABLE expenses ADD COLUMN transfer_to TEXT');
+          await d.execute(
+            'CREATE TABLE reusable_values(kind TEXT NOT NULL, value TEXT NOT NULL, PRIMARY KEY(kind, value))',
+          );
+          await d.execute(
+            'CREATE INDEX expenses_type_date_idx ON expenses(transaction_type, expense_date)',
           );
         }
       },
@@ -173,6 +193,8 @@ class AppDatabase {
     await _queue(t, expense.id, 'upsert');
   });
 
+  Future<void> addTransaction(Expense transaction) => add(transaction);
+
   /// Updates the existing stable identity and replaces any older queued
   /// operation with one upsert of the latest row state.
   Future<void> updateExpense(Expense expense) async =>
@@ -202,6 +224,9 @@ class AppDatabase {
         await _queue(t, expense.id, 'upsert');
       });
 
+  Future<void> updateTransaction(Expense transaction) =>
+      updateExpense(transaction);
+
   Future<void> _queue(Transaction t, String id, String operation) async {
     await t.insert('sync_queue', {
       'expense_id': id,
@@ -215,28 +240,50 @@ class AppDatabase {
   }
 
   Future<List<Expense>> day(DateTime d) async =>
-      _query('expense_date=?', [dateKey(d)]);
+      _query('expense_date=? AND transaction_type=\'expense\'', [dateKey(d)]);
 
   Future<List<Expense>> month(int year, int month) async {
     final start = DateTime(year, month);
     final end = DateTime(year, month + 1);
-    return _query('expense_date>=? AND expense_date<?', [
-      dateKey(start),
-      dateKey(end),
-    ]);
+    return _query(
+      'expense_date>=? AND expense_date<? AND transaction_type=\'expense\'',
+      [dateKey(start), dateKey(end)],
+    );
   }
 
   Future<List<Expense>> year(int year) => _query(
-    'expense_date>=? AND expense_date<?',
+    'expense_date>=? AND expense_date<? AND transaction_type=\'expense\'',
     ['$year-01-01', '${year + 1}-01-01'],
   );
 
-  Future<List<Expense>> all() => _query('1=1', []);
+  Future<List<Expense>> all() => _query('transaction_type=\'expense\'', []);
 
   Future<List<Expense>> range(DateTime start, DateTime end) => _query(
-    'expense_date>=? AND expense_date<=?',
+    'expense_date>=? AND expense_date<=? AND transaction_type=\'expense\'',
     [dateKey(start), dateKey(end)],
   );
+
+  Future<List<Expense>> transactions({
+    DateTime? startDate,
+    DateTime? endDate,
+    TransactionType? type,
+  }) {
+    final conditions = <String>[];
+    final args = <Object?>[];
+    if (startDate != null) {
+      conditions.add('expense_date>=?');
+      args.add(dateKey(startDate));
+    }
+    if (endDate != null) {
+      conditions.add('expense_date<=?');
+      args.add(dateKey(endDate));
+    }
+    if (type != null) {
+      conditions.add('transaction_type=?');
+      args.add(type.databaseValue);
+    }
+    return _query(conditions.isEmpty ? '1=1' : conditions.join(' AND '), args);
+  }
 
   Future<List<Expense>> searchExpenses({
     DateTime? startDate,
@@ -249,7 +296,10 @@ class AppDatabase {
     if (startDate != null && endDate != null && startDate.isAfter(endDate)) {
       throw ArgumentError('Start date must not come after end date.');
     }
-    final conditions = <String>['deleted_at IS NULL'];
+    final conditions = <String>[
+      'deleted_at IS NULL',
+      "transaction_type='expense'",
+    ];
     final args = <Object?>[];
     if (startDate != null) {
       conditions.add('expense_date>=?');
@@ -297,6 +347,108 @@ class AppDatabase {
     );
     return rows.map(Expense.fromMap).toList();
   }
+
+  Future<List<Expense>> searchTransactions({
+    TransactionType? type,
+    DateTime? startDate,
+    DateTime? endDate,
+    String query = '',
+  }) async {
+    final conditions = <String>['deleted_at IS NULL'];
+    final args = <Object?>[];
+    if (type != null) {
+      conditions.add('transaction_type=?');
+      args.add(type.databaseValue);
+    }
+    if (startDate != null) {
+      conditions.add('expense_date>=?');
+      args.add(dateKey(startDate));
+    }
+    if (endDate != null) {
+      conditions.add('expense_date<=?');
+      args.add(dateKey(endDate));
+    }
+    final term = query.trim();
+    if (term.isNotEmpty) {
+      conditions.add(
+        '(instr(lower(subject),lower(?))>0 OR instr(lower(COALESCE(source,\'\')),lower(?))>0 OR instr(lower(COALESCE(description,\'\')),lower(?))>0 OR instr(lower(COALESCE(category,\'\')),lower(?))>0 OR instr(lower(COALESCE(payment_method,\'\')),lower(?))>0 OR amount_paise=? OR expense_date=?)',
+      );
+      args.addAll([
+        term,
+        term,
+        term,
+        term,
+        term,
+        _searchAmountPaise(term) ?? -1,
+        _searchDateKey(term) ?? '',
+      ]);
+    }
+    final rows = await db.query(
+      'expenses',
+      where: conditions.join(' AND '),
+      whereArgs: args,
+      orderBy: 'expense_date DESC, created_at DESC',
+    );
+    return rows.map(Expense.fromMap).toList();
+  }
+
+  /// Returns the two financial totals used by the dashboard for a date range.
+  /// Values remain integer paise all the way from SQLite to the caller.
+  Future<Map<String, int>> financialTotals({
+    DateTime? startDate,
+    DateTime? endDate,
+  }) async {
+    if (startDate != null && endDate != null && startDate.isAfter(endDate)) {
+      throw ArgumentError('Start date must not come after end date.');
+    }
+    final conditions = <String>['deleted_at IS NULL'];
+    final args = <Object?>[];
+    if (startDate != null) {
+      conditions.add('expense_date>=?');
+      args.add(dateKey(startDate));
+    }
+    if (endDate != null) {
+      conditions.add('expense_date<=?');
+      args.add(dateKey(endDate));
+    }
+    final row = (await db.rawQuery(
+      'SELECT '
+      "COALESCE(SUM(CASE WHEN transaction_type='income' THEN amount_paise ELSE 0 END), 0) AS income_paise, "
+      "COALESCE(SUM(CASE WHEN transaction_type='expense' THEN amount_paise ELSE 0 END), 0) AS expense_paise "
+      'FROM expenses WHERE ${conditions.join(' AND ')}',
+      args,
+    )).single;
+    return {
+      'incomePaise': row['income_paise']! as int,
+      'expensePaise': row['expense_paise']! as int,
+    };
+  }
+
+  Future<List<String>> reusableValues(String kind) async => (await db.query(
+    'reusable_values',
+    columns: ['value'],
+    where: 'kind=?',
+    whereArgs: [kind],
+    orderBy: 'value COLLATE NOCASE',
+  )).map((row) => row['value']! as String).toList();
+
+  Future<void> addReusableValue(String kind, String value) async {
+    final normalized = value.trim();
+    if (normalized.isEmpty) throw const FormatException('Enter a value.');
+    final existing = await reusableValues(kind);
+    if (existing.any(
+      (item) => item.toLowerCase() == normalized.toLowerCase(),
+    )) {
+      throw const FormatException('That value is already saved.');
+    }
+    await db.insert('reusable_values', {'kind': kind, 'value': normalized});
+  }
+
+  Future<void> deleteReusableValue(String kind, String value) => db.delete(
+    'reusable_values',
+    where: 'kind=? AND value=?',
+    whereArgs: [kind, value],
+  );
 
   int? _searchAmountPaise(String term) {
     final normalized = term
@@ -514,7 +666,12 @@ class AppDatabase {
     if (startDate != null && endDate != null && startDate.isAfter(endDate)) {
       throw ArgumentError('Start date must not come after end date.');
     }
-    final conditions = <String>['deleted_at IS NULL'];
+    // These APIs feed the legacy expense analytics screens. Keep income out
+    // explicitly so adding income cannot silently change existing reports.
+    final conditions = <String>[
+      'deleted_at IS NULL',
+      "transaction_type='expense'",
+    ];
     final args = <Object?>[];
     if (startDate != null) {
       conditions.add('expense_date>=?');

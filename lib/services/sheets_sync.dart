@@ -6,6 +6,7 @@ import 'package:googleapis/drive/v3.dart' as drive;
 import 'package:http/http.dart' as http;
 
 import '../data/app_database.dart';
+import '../models/expense.dart';
 import 'expense_sync_engine.dart';
 import 'google_sheets_expense_store.dart';
 
@@ -126,6 +127,11 @@ class SheetsSync {
                     title: GoogleSheetsExpenseStore.expenseSheet,
                   ),
                 ),
+                sheets.Sheet(
+                  properties: sheets.SheetProperties(
+                    title: GoogleSheetsExpenseStore.incomeSheet,
+                  ),
+                ),
               ],
             ),
             $fields: 'spreadsheetId',
@@ -149,7 +155,7 @@ class SheetsSync {
             retryable: false,
           );
         }
-        final store = GoogleSheetsExpenseStore(
+        final store = _TransactionSheetsStore(
           api: api,
           spreadsheetId: targetSpreadsheetId,
         );
@@ -247,7 +253,7 @@ class SheetsSync {
 
       final client = _AuthorizedClient(token);
       try {
-        final remote = GoogleSheetsExpenseStore(
+        final remote = _TransactionSheetsStore(
           api: sheets.SheetsApi(client),
           spreadsheetId: spreadsheetId,
         );
@@ -264,6 +270,36 @@ class SheetsSync {
       throw SyncFailure.describe(error);
     }
   }
+}
+
+/// Keeps the durable queue and sync engine shared while separating income from
+/// expense rows in Sheets. Existing Expenses data and its migration rules are
+/// left untouched.
+class _TransactionSheetsStore implements ExpenseRemoteStore {
+  _TransactionSheetsStore({required this.api, required this.spreadsheetId});
+
+  final sheets.SheetsApi api;
+  final String spreadsheetId;
+  late final GoogleSheetsExpenseStore _expenses = GoogleSheetsExpenseStore(
+    api: api,
+    spreadsheetId: spreadsheetId,
+  );
+  late final GoogleSheetsExpenseStore _income = GoogleSheetsExpenseStore(
+    api: api,
+    spreadsheetId: spreadsheetId,
+    sheetName: GoogleSheetsExpenseStore.incomeSheet,
+  );
+
+  @override
+  Future<void> ensureReady() async {
+    await _expenses.ensureReady();
+    await _income.ensureReady();
+  }
+
+  @override
+  Future<void> apply(Expense expense) =>
+      (expense.transactionType == TransactionType.income ? _income : _expenses)
+          .apply(expense);
 }
 
 class _AuthorizedClient extends http.BaseClient {

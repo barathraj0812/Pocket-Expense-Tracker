@@ -28,6 +28,7 @@ class _ExpenseSearchScreenState extends State<ExpenseSearchScreen> {
   Timer? _debounce;
   late Future<List<Expense>> _results;
   int _revision = 0;
+  TransactionType? _type;
 
   @override
   void initState() {
@@ -43,7 +44,7 @@ class _ExpenseSearchScreenState extends State<ExpenseSearchScreen> {
   }
 
   Future<List<Expense>> _load(String query) =>
-      widget.database.searchExpenses(query: query);
+      widget.database.searchTransactions(type: _type, query: query);
 
   void _queryChanged(String value) {
     _debounce?.cancel();
@@ -76,7 +77,7 @@ class _ExpenseSearchScreenState extends State<ExpenseSearchScreen> {
   Widget build(BuildContext context) {
     final colors = context.appPalette;
     return Scaffold(
-      appBar: AppBar(title: const Text('Search expenses')),
+      appBar: AppBar(title: const Text('Transaction history')),
       body: SafeArea(
         child: Column(
           children: [
@@ -105,6 +106,34 @@ class _ExpenseSearchScreenState extends State<ExpenseSearchScreen> {
                           icon: const Icon(Icons.clear),
                         ),
                 ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: SegmentedButton<TransactionType?>(
+                segments: const [
+                  ButtonSegment(value: null, label: Text('All')),
+                  ButtonSegment(
+                    value: TransactionType.income,
+                    label: Text('Income'),
+                  ),
+                  ButtonSegment(
+                    value: TransactionType.expense,
+                    label: Text('Expense'),
+                  ),
+                  ButtonSegment(
+                    value: TransactionType.transfer,
+                    label: Text('Transfer'),
+                  ),
+                ],
+                selected: {_type},
+                emptySelectionAllowed: true,
+                showSelectedIcon: false,
+                onSelectionChanged: (values) => setState(() {
+                  _type = values.isEmpty ? null : values.first;
+                  _revision++;
+                  _results = _load(_controller.text.trim());
+                }),
               ),
             ),
             Expanded(
@@ -139,15 +168,15 @@ class _ExpenseSearchScreenState extends State<ExpenseSearchScreen> {
                             const SizedBox(height: 12),
                             Text(
                               searching
-                                  ? 'No matching expenses'
-                                  : 'No expenses yet',
+                                  ? 'No matching transactions'
+                                  : 'No transactions yet',
                               style: Theme.of(context).textTheme.titleMedium,
                             ),
                             const SizedBox(height: 4),
                             Text(
                               searching
                                   ? 'Try a subject, amount, description, payment mode, category, or date.'
-                                  : 'Saved expenses will appear here.',
+                                  : 'Saved income, expenses and transfers will appear here.',
                               textAlign: TextAlign.center,
                               style: Theme.of(context).textTheme.bodyMedium,
                             ),
@@ -167,8 +196,8 @@ class _ExpenseSearchScreenState extends State<ExpenseSearchScreen> {
                           alignment: Alignment.centerLeft,
                           child: Text(
                             searching
-                                ? '${expenses.length} matching ${expenses.length == 1 ? 'expense' : 'expenses'}'
-                                : '${expenses.length} ${expenses.length == 1 ? 'expense' : 'expenses'}',
+                                ? '${expenses.length} matching transaction${expenses.length == 1 ? '' : 's'}'
+                                : '${expenses.length} transaction${expenses.length == 1 ? '' : 's'}',
                             style: Theme.of(context).textTheme.bodySmall,
                           ),
                         ),
@@ -195,15 +224,23 @@ class _ExpenseSearchScreenState extends State<ExpenseSearchScreen> {
                                 leading: CircleAvatar(
                                   backgroundColor: colors.iconSurface,
                                   child: Icon(
-                                    Icons.receipt_long_outlined,
-                                    color: Theme.of(context)
-                                        .colorScheme
-                                        .primary,
+                                    expense.transactionType ==
+                                            TransactionType.income
+                                        ? Icons.add_circle_outline
+                                        : expense.transactionType ==
+                                              TransactionType.transfer
+                                        ? Icons.swap_horiz_outlined
+                                        : Icons.remove_circle_outline,
+                                    color:
+                                        expense.transactionType ==
+                                            TransactionType.income
+                                        ? const Color(0xFF087E8B)
+                                        : Theme.of(context).colorScheme.primary,
                                   ),
                                 ),
                                 title: Text(
                                   expense.subject.isEmpty
-                                      ? 'Expense'
+                                      ? expense.transactionType.label
                                       : expense.subject,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
@@ -226,14 +263,28 @@ class _ExpenseSearchScreenState extends State<ExpenseSearchScreen> {
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
                                     Text(
-                                      formatPaise(expense.amountPaise),
+                                      '${expense.transactionType == TransactionType.income
+                                          ? '+'
+                                          : expense.transactionType == TransactionType.expense
+                                          ? '-'
+                                          : ''}${formatPaise(expense.amountPaise)}',
                                       style: TextStyle(
-                                        color: colors.expense,
+                                        color:
+                                            expense.transactionType ==
+                                                TransactionType.income
+                                            ? const Color(0xFF087E8B)
+                                            : expense.transactionType ==
+                                                  TransactionType.expense
+                                            ? colors.expense
+                                            : Theme.of(context)
+                                                  .colorScheme
+                                                  .primary,
                                         fontWeight: FontWeight.w800,
                                       ),
                                     ),
                                     PopupMenuButton<String>(
-                                      tooltip: 'Expense actions',
+                                      tooltip:
+                                          '${expense.transactionType.label} actions',
                                       onSelected: (action) => action == 'edit'
                                           ? _edit(expense)
                                           : _delete(expense),
